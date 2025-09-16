@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>吉他和弦练习助手</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#8B4513', // 木质棕色
+            secondary: '#D2B48C', // 浅棕色
+            accent: '#CD853F', // 秘鲁色
+            background: '#F5F5DC', // 米色背景
+            dark: '#3E2723', // 深棕色文字
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'pulse-medium': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'pulse-fast': 'pulse 0.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .card-shadow {
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      }
+      .chord-shadow {
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+      }
+      .beat-highlight {
+        transform: scale(1.1);
+        background-color: theme('colors.accent');
+        box-shadow: 0 0 15px theme('colors.accent');
+      }
+    }
+  </style>
+</head>
+<body class="bg-background min-h-screen font-inter text-dark">
+  <div class="container mx-auto px-4 py-8 max-w-4xl">
+    <!-- 标题区域 -->
+    <header class="text-center mb-8">
+      <h1 class="text-4xl md:text-5xl font-bold text-primary mb-2 text-shadow">吉他和弦练习助手</h1>
+      <p class="text-lg text-gray-600">专注于C调和弦切换练习，提升你的演奏流畅度</p>
+    </header>
+    
+    <!-- 主要内容区域 -->
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- 左侧：和弦显示区域 -->
+      <div class="lg:col-span-2 bg-white rounded-xl p-6 card-shadow">
+        <h2 class="text-2xl font-bold text-center mb-6 text-primary">当前和弦</h2>
+        
+        <!-- 和弦图片显示 -->
+        <div class="flex justify-center mb-6">
+          <div id="chord-display" class="relative w-full max-w-xs aspect-square flex items-center justify-center">
+            <img id="chord-image" src="" alt="和弦图示" class="max-h-80 object-contain chord-shadow rounded-lg">
+            <div id="chord-name" class="absolute top-4 left-4 bg-primary text-white text-2xl font-bold px-3 py-1 rounded-full">C</div>
+          </div>
+        </div>
+        
+        <!-- 节拍器视觉提示 -->
+        <div class="flex justify-center space-x-2 mb-6">
+          <div class="beat-indicator w-4 h-4 rounded-full bg-gray-300"></div>
+          <div class="beat-indicator w-4 h-4 rounded-full bg-gray-300"></div>
+          <div class="beat-indicator w-4 h-4 rounded-full bg-gray-300"></div>
+          <div class="beat-indicator w-4 h-4 rounded-full bg-gray-300"></div>
+        </div>
+        
+        <!-- 控制按钮 -->
+        <div class="flex justify-center space-x-4">
+          <button id="start-btn" class="bg-primary hover:bg-accent text-white font-bold py-3 px-6 rounded-full transition-all duration-300 flex items-center">
+            <i class="fa fa-play mr-2"></i> 开始练习
+          </button>
+          <button id="stop-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-full transition-all duration-300 flex items-center" disabled>
+            <i class="fa fa-stop mr-2"></i> 停止练习
+          </button>
+        </div>
+      </div>
+      
+      <!-- 右侧：控制面板 -->
+      <div class="bg-white rounded-xl p-6 card-shadow">
+        <h2 class="text-2xl font-bold text-center mb-6 text-primary">控制面板</h2>
+        
+        <!-- 速度控制 -->
+        <div class="mb-8">
+          <h3 class="text-xl font-semibold mb-3 text-gray-700">速度控制 (BPM)</h3>
+          <div class="flex items-center space-x-4">
+            <input type="range" id="speed-slider" min="40" max="160" value="60" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary">
+            <span id="speed-value" class="text-lg font-bold text-primary w-12 text-center">60</span>
+          </div>
+          <div class="flex justify-between text-sm text-gray-500 mt-1">
+            <span>慢</span>
+            <span>快</span>
+          </div>
+        </div>
+        
+        <!-- 右手模式选择 -->
+        <div class="mb-8">
+          <h3 class="text-xl font-semibold mb-3 text-gray-700">右手弹奏模式</h3>
+          <div class="grid grid-cols-2 gap-3" id="picking-patterns">
+            <button class="picking-pattern bg-secondary hover:bg-accent text-white py-2 px-4 rounded-lg transition-all duration-300 text-center font-medium active" data-pattern="53231323">53231323</button>
+            <button class="picking-pattern bg-secondary hover:bg-accent text-white py-2 px-4 rounded-lg transition-all duration-300 text-center font-medium" data-pattern="53215321">53215321</button>
+            <button class="picking-pattern bg-secondary hover:bg-accent text-white py-2 px-4 rounded-lg transition-all duration-300 text-center font-medium" data-pattern="63231323">63231323</button>
+            <button class="picking-pattern bg-secondary hover:bg-accent text-white py-2 px-4 rounded-lg transition-all duration-300 text-center font-medium" data-pattern="4321">4321</button>
+            <button class="picking-pattern bg-secondary hover:bg-accent text-white py-2 px-4 rounded-lg transition-all duration-300 text-center font-medium" data-pattern="532123">532123</button>
+            <button class="picking-pattern bg-secondary hover:bg-accent text-white py-2 px-4 rounded-lg transition-all duration-300 text-center font-medium" data-pattern="632123">632123</button>
+          </div>
+        </div>
+        
+        <!-- 当前模式显示 -->
+        <div class="bg-gray-100 rounded-lg p-4">
+          <h3 class="text-lg font-semibold mb-2 text-gray-700">当前设置</h3>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div class="bg-white p-2 rounded shadow-sm">
+              <span class="font-medium">速度:</span>
+              <span id="current-speed">60 BPM</span>
+            </div>
+            <div class="bg-white p-2 rounded shadow-sm">
+              <span class="font-medium">右手模式:</span>
+              <span id="current-pattern">53231323</span>
+            </div>
+            <div class="bg-white p-2 rounded shadow-sm col-span-2">
+              <span class="font-medium">已练习时间:</span>
+              <span id="practice-time">00:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    
+    <!-- 右手模式图示区域 -->
+    <section class="mt-8 bg-white rounded-xl p-6 card-shadow">
+      <h2 class="text-2xl font-bold text-center mb-6 text-primary">右手弹奏模式详解</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 模式说明 -->
+        <div>
+          <h3 class="text-xl font-semibold mb-3 text-gray-700">模式解释</h3>
+          <p class="mb-4">数字代表吉他的弦（从粗到细为6-5-4-3-2-1弦），按数字顺序弹奏即可。</p>
+          
+          <div class="bg-gray-100 p-4 rounded-lg">
+            <h4 class="font-medium mb-2">手指分工:</h4>
+            <ul class="list-disc list-inside space-y-1">
+              <li><span class="font-medium">拇指 (p):</span> 负责6、5、4弦</li>
+              <li><span class="font-medium">食指 (i):</span> 负责3弦</li>
+              <li><span class="font-medium">中指 (m):</span> 负责2弦</li>
+              <li><span class="font-medium">无名指 (a):</span> 负责1弦</li>
+            </ul>
+          </div>
+        </div>
+        
+        <!-- 当前模式图示 -->
+        <div>
+          <h3 class="text-xl font-semibold mb-3 text-gray-700">当前模式图示</h3>
+          <div id="pattern-visualization" class="flex justify-center items-center h-32 bg-gray-100 rounded-lg p-4">
+            <!-- 这里将通过JavaScript动态生成当前模式的可视化图示 -->
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 和弦库区域 -->
+    <section class="mt-8 bg-white rounded-xl p-6 card-shadow">
+      <h2 class="text-2xl font-bold text-center mb-6 text-primary">C调常用和弦库</h2>
+      
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="chord-library">
+        <!-- 这里将通过JavaScript动态生成和弦库 -->
+      </div>
+    </section>
+    
+    <!-- 页脚 -->
+    <footer class="mt-8 text-center text-gray-600 text-sm">
+      <p>© 2025 吉他和弦练习助手 | 为吉他爱好者打造的练习工具</p>
+    </footer>
+  </div>
+
+  <script>
+    // 和弦数据
+    const chords = [
+      {
+        name: "C",
+        image: "https://p3-doubao-search-sign.byteimg.com/labis/cc48dc187673c2d977aa151ef610d435~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763101729&x-signature=Xrucw3gB4gmqQwk%2FeJn9xEOFj6E%3D",
+        rootNote: 5
+      },
+      {
+        name: "G",
+        image: "https://p3-doubao-search-sign.byteimg.com/labis/e5b3bf566a2366912eccf44b00d284c6~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763101729&x-signature=J4PH4fI09A%2B5zU%2BlRbVx7PmANDI%3D",
+        rootNote: 6
+      },
+      {
+        name: "Am",
+        image: "https://p3-doubao-search-sign.byteimg.com/labis/75ffc9f5dff15c2d7ec6e5bb9d0da76a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763101729&x-signature=Aj7ufpqBjye6hzpY6D16%2FcGipIU%3D",
+        rootNote: 5
+      },
+      {
+        name: "F",
+        image: "https://p26-doubao-search-sign.byteimg.com/labis/7c99ebed2038bf43955e44987f4a2fa9~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763101729&x-signature=kkMTllGokTucsb7RY754pcVJ%2Ff8%3D",
+        rootNote: 6
+      },
+      {
+        name: "Dm",
+        image: "https://p3-doubao-search-sign.byteimg.com/labis/3894010cf5beef21ba55cd8c4f5b4f55~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763101729&x-signature=Sd8VXTSklUajEuNk%2BYJ879hE%2Bvk%3D",
+        rootNote: 4
+      },
+      {
+        name: "Em",
+        image: "https://p3-doubao-search-sign.byteimg.com/labis/3894010cf5beef21ba55cd8c4f5b4f55~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763101729&x-signature=Sd8VXTSklUajEuNk%2BYJ879hE%2Bvk%3D",
+        rootNote: 6
+      }
+    ];
+
+    // 右手弹奏模式
+    const pickingPatterns = [
+      { pattern: "53231323", name: "53231323" },
+      { pattern: "53215321", name: "53215321" },
+      { pattern: "63231323", name: "63231323" },
+      { pattern: "4321", name: "4321" },
+      { pattern: "532123", name: "532123" },
+      { pattern: "632123", name: "632123" }
+    ];
+
+    // DOM元素
+    const chordImage = document.getElementById('chord-image');
+    const chordName = document.getElementById('chord-name');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedValue = document.getElementById('speed-value');
+    const currentSpeed = document.getElementById('current-speed');
+    const currentPattern = document.getElementById('current-pattern');
+    const practiceTime = document.getElementById('practice-time');
+    const patternVisualization = document.getElementById('pattern-visualization');
+    const chordLibrary = document.getElementById('chord-library');
+    const pickingPatternButtons = document.querySelectorAll('.picking-pattern');
+    const beatIndicators = document.querySelectorAll('.beat-indicator');
+
+    // 状态变量
+    let isPracticing = false;
+    let practiceInterval;
+    let patternInterval;
+    let beatInterval;
+    let startTime;
+    let currentChordIndex = 0;
+    let currentPatternIndex = 0;
+    let currentBeat = 0;
+    let selectedPickingPattern = "53231323";
+
+    // 初始化
+    function init() {
+      // 设置初始和弦
+      setRandomChord();
+      
+      // 初始化右手模式可视化
+      updatePatternVisualization(selectedPickingPattern);
+      
+      // 初始化和弦库
+      renderChordLibrary();
+      
+      // 添加事件监听器
+      startBtn.addEventListener('click', startPractice);
+      stopBtn.addEventListener('click', stopPractice);
+      speedSlider.addEventListener('input', updateSpeed);
+      
+      // 为右手模式按钮添加事件
+      pickingPatternButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          // 移除所有按钮的active类
+          pickingPatternButtons.forEach(btn => btn.classList.remove('active', 'bg-accent'));
+          btn.classList.add('bg-secondary');
+          
+          // 添加当前按钮的active类
+          button.classList.add('active', 'bg-accent');
+          button.classList.remove('bg-secondary');
+          
+          // 更新选中的模式
+          selectedPickingPattern = button.dataset.pattern;
+          currentPattern.textContent = selectedPickingPattern;
+          
+          // 更新可视化
+          updatePatternVisualization(selectedPickingPattern);
+        });
+      });
+    }
+
+    // 设置随机和弦
+    function setRandomChord() {
+      // 确保不会连续出现相同的和弦
+      let newIndex;
+      do {
+        newIndex = Math.floor(Math.random() * chords.length);
+      } while (newIndex === currentChordIndex && chords.length > 1);
+      
+      currentChordIndex = newIndex;
+      const chord = chords[currentChordIndex];
+      
+      chordImage.src = chord.image;
+      chordImage.alt = `${chord.name}和弦图示`;
+      chordName.textContent = chord.name;
+      
+      // 根据和弦根音调整右手模式
+      adjustPickingPattern(chord.rootNote);
+    }
+
+    // 根据和弦根音调整右手模式
+    function adjustPickingPattern(rootNote) {
+      // 如果当前模式以5或6开头，则根据根音调整
+      if (selectedPickingPattern.startsWith('5') || selectedPickingPattern.startsWith('6')) {
+        const adjustedPattern = rootNote + selectedPickingPattern.substring(1);
+        updatePatternVisualization(adjustedPattern);
+      }
+    }
+
+    // 更新右手模式可视化
+    function updatePatternVisualization(pattern) {
+      // 清空现有可视化
+      patternVisualization.innerHTML = '';
+      
+      // 创建琴弦
+      const stringsContainer = document.createElement('div');
+      stringsContainer.className = 'flex flex-col space-y-2';
+      
+      // 从6弦到1弦
+      for (let i = 6; i >= 1; i--) {
+        const string = document.createElement('div');
+        string.className = 'flex items-center';
+        
+        // 弦的线条
+        const stringLine = document.createElement('div');
+        stringLine.className = 'h-1 bg-gray-800 flex-grow';
+        
+        // 弦的数字
+        const stringNumber = document.createElement('div');
+        stringNumber.className = 'w-6 text-center font-medium';
+        stringNumber.textContent = i;
+        
+        string.appendChild(stringNumber);
+        string.appendChild(stringLine);
+        stringsContainer.appendChild(string);
+      }
+      
+      // 创建拨弦指示
+      const picksContainer = document.createElement('div');
+      picksContainer.className = 'absolute flex space-x-1';
+      
+      // 为每个音符创建拨弦指示
+      for (let i = 0; i < pattern.length; i++) {
+        const note = pattern[i];
+        const pick = document.createElement('div');
+        pick.className = 'w-6 h-6 rounded-full bg-accent text-white flex items-center justify-center font-bold text-xs';
+        pick.textContent = note;
+        pick.style.animationDelay = `${i * 0.25}s`;
+        picksContainer.appendChild(pick);
+      }
+      
+      patternVisualization.appendChild(stringsContainer);
+      patternVisualization.appendChild(picksContainer);
+      
+      // 添加动画
+      patternVisualization.style.animation = `playPattern ${pattern.length * 0.25}s linear infinite`;
+      
+      // 添加关键帧动画
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes playPattern {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(${pattern.length * 25}px); }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    // 渲染和弦库
+    function renderChordLibrary() {
+      chords.forEach(chord => {
+        const chordItem = document.createElement('div');
+        chordItem.className = 'bg-gray-100 rounded-lg p-3 text-center cursor-pointer hover:bg-secondary hover:text-white transition-all duration-300';
+        
+        const chordImg = document.createElement('img');
+        chordImg.src = chord.image;
+        chordImg.alt = `${chord.name}和弦图示`;
+        chordImg.className = 'h-24 mx-auto mb-2 object-contain';
+        
+        const chordNameEl = document.createElement('div');
+        chordNameEl.className = 'font-medium';
+        chordNameEl.textContent = chord.name;
+        
+        chordItem.appendChild(chordImg);
+        chordItem.appendChild(chordNameEl);
+        
+        // 点击和弦时设置为当前和弦
+        chordItem.addEventListener('click', () => {
+          chordImage.src = chord.image;
+          chordImage.alt = `${chord.name}和弦图示`;
+          chordName.textContent = chord.name;
+          currentChordIndex = chords.findIndex(c => c.name === chord.name);
+          
+          // 根据和弦根音调整右手模式
+          adjustPickingPattern(chord.rootNote);
+        });
+        
+        chordLibrary.appendChild(chordItem);
+      });
+    }
+
+    // 更新速度
+    function updateSpeed() {
+      const speed = speedSlider.value;
+      speedValue.textContent = speed;
+      currentSpeed.textContent = `${speed} BPM`;
+      
+      // 如果正在练习，更新间隔
+      if (isPracticing) {
+        stopPractice();
+        startPractice();
+      }
+    }
+
+    // 开始练习
+    function startPractice() {
+      if (isPracticing) return;
+      
+      isPracticing = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      startBtn.classList.add('bg-gray-500');
+      startBtn.classList.remove('bg-primary', 'hover:bg-accent');
+      stopBtn.classList.remove('bg-gray-500');
+      stopBtn.classList.add('bg-primary', 'hover:bg-accent');
+      
+      // 记录开始时间
+      startTime = new Date();
+      
+      // 更新练习时间
+      updatePracticeTime();
+      
+      // 获取速度
+      const speed = parseInt(speedSlider.value);
+      const interval = 60000 / speed; // 毫秒
+      
+      // 设置和弦切换间隔
+      practiceInterval = setInterval(() => {
+        setRandomChord();
+      }, interval);
+      
+      // 设置节拍器
+      startMetronome(interval);
+    }
+
+    // 停止练习
+    function stopPractice() {
+      if (!isPracticing) return;
+      
+      isPracticing = false;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      startBtn.classList.remove('bg-gray-500');
+      startBtn.classList.add('bg-primary', 'hover:bg-accent');
+      stopBtn.classList.add('bg-gray-500');
+      stopBtn.classList.remove('bg-primary', 'hover:bg-accent');
+      
+      // 清除所有间隔
+      clearInterval(practiceInterval);
+      clearInterval(patternInterval);
+      clearInterval(beatInterval);
+      
+      // 重置节拍器
+      beatIndicators.forEach(indicator => {
+        indicator.classList.remove('beat-highlight');
+      });
+    }
+
+    // 启动节拍器
+    function startMetronome(interval) {
+      // 每拍的间隔
+      const beatIntervalMs = interval / 4;
+      
+      beatInterval = setInterval(() => {
+        // 重置所有节拍指示器
+        beatIndicators.forEach(indicator => {
+          indicator.classList.remove('beat-highlight');
+        });
+        
+        // 高亮当前节拍
+        beatIndicators[currentBeat].classList.add('beat-highlight');
+        
+        // 更新当前节拍
+        currentBeat = (currentBeat + 1) % 4;
+      }, beatIntervalMs);
+    }
+
+    // 更新练习时间
+    function updatePracticeTime() {
+      if (!isPracticing) return;
+      
+      const now = new Date();
+      const elapsedTime = Math.floor((now - startTime) / 1000); // 秒
+      
+      const minutes = Math.floor(elapsedTime / 60);
+      const seconds = elapsedTime % 60;
+      
+      practiceTime.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      
+      // 继续更新
+      setTimeout(updatePracticeTime, 1000);
+    }
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
